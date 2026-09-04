@@ -1,0 +1,30 @@
+# Build
+build/
+cmake-build-*/
+*.elf
+*.uf2
+*.bin
+*.hex
+*.map
+*.dis
+
+# Host tests
+tests/host/*.out
+tests/host/build/
+tests/host/test_coulomb_count
+tests/host/test_ocv_interp
+tests/host/test_faults
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+*.swp

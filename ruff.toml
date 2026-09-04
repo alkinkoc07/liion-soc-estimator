@@ -1,0 +1,16 @@
+# Ruff configuration for python/ and tests/ (host-side Python only).
+line-length = 100
+target-version = "py39"
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
+ignore = [
+    "SIM108", # ternary-vs-if is a readability call, left to the author
+]
+
+[lint.per-file-ignores]
+# these call matplotlib.use("Agg") before importing pyplot
+"python/replay_log.py" = ["E402"]
+
+[lint.isort]
+known-first-party = ["ocv_table", "soc_model", "faults_model", "replay_log"]
