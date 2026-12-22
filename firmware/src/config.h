@@ -82,7 +82,7 @@
 #define PACK_I_SANE_MAX_A        60.0f
 
 /* ---------------- UART telemetry ---------------- */
-#define UART_INSTANCE 0
+#define UART_PORT_NUM 0
 #define PIN_UART_TX   0
 #define PIN_UART_RX   1
 #define UART_BAUD     115200u
