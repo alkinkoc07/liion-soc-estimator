@@ -25,13 +25,13 @@ corrections to only engage near the top and bottom of charge.
 |----------|--------|---------------|
 | Full-pack voltage | resistor divider into ADC0 | `PACK_V_DIVIDER = 6.0` (16.8 V → 2.8 V) |
 | Pack current | bidirectional shunt + amplifier into ADC1, mid-rail offset | `I_SHUNT_OHM = 2 mΩ`, `I_SENSE_GAIN = 50`, `I_SENSE_OFFSET_V = 1.65` |
-| Per-cell voltage | one ADC2 input, 4 taps sequenced through an external analog mux | `PIN_CELL_MUX_S0/S1`, `CELL_MUX_SETTLE_US = 200` |
-| Temperature | 10 k NTC + 10 k series into ADC3, Beta model | `NTC_R25_OHM`, `NTC_BETA_K = 3435`, `NTC_SERIES_OHM` |
+| Per-cell voltage | one ADC2 input, 4 taps with a divider each, sequenced through an external 8:1 analog mux; cell = tap − tap below | `CELL_TAP_DIVIDERS`, `PIN_CELL_MUX_S0..S2`, `CELL_MUX_SETTLE_US = 200` |
+| Temperature | 10 k NTC + 10 k series into mux input 4, Beta model | `NTC_R25_OHM`, `NTC_BETA_K = 3435`, `NTC_SERIES_OHM` |
 | ADC reference | assumed 3.30 V | `ADC_VREF_V` — **measure yours** |
 
 ### Why an external mux for per-cell voltages
 
-The RP2040 has four ADC inputs and no differential front-end. Measuring four
+A standard Pico brings out three ADC inputs, and the RP2040 has no differential front-end. Measuring four
 series cell taps (which sit at 3.6 V, 7.2 V, 10.8 V, 14.4 V) needs either a
 dedicated BMS analog-front-end IC or a resistor-divider-per-tap feeding an
 analog mux. This firmware assumes the latter and reads the four taps

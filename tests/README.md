@@ -14,6 +14,8 @@ All tests run on a development machine. No target hardware, no Pico SDK.
 | `host/test_coulomb_count.c` | same coulomb-count assertions, compiled against `firmware/src/coulomb_count.c` | `make` |
 | `host/test_ocv_interp.c` | same OCV assertions, compiled against `firmware/src/ocv.c` | `make` |
 | `host/test_faults.c` | same fault assertions, compiled against `firmware/src/faults.c` | `make` |
+| `host/test_soc_estimator.c` | estimator at 100 Hz vs 1 Hz, filters, tap-to-cell conversion | `make` |
+| `host/test_tx_ring.c` | telemetry rows are queued whole or dropped whole | `make` |
 
 The Python mirrors (`python/*_model.py`, `python/ocv_table.py`) and the C
 sources are tested against the same expectations, so a divergence fails on

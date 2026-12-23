@@ -32,7 +32,8 @@ ADC ─▶ median-of-3 (spike reject) ─▶ EMA ─▶ pack_v, pack_i, temp
 ## Coulomb counting (`coulomb_count.c`)
 
 * Charge tracked in ampere-seconds, `SoC = charge_as / capacity_as`, clamped
-  to `[0, 1]`.
+  to `[0, 1]`. The total is a double: at 100 Hz a float would round away small
+  currents.
 * Sign convention: `I > 0` charging, `I < 0` discharging.
 * Coulombic efficiency `η` (< 1) is applied on charge only
   (`CC_EFF_CHARGE`, default 0.99); discharge uses `CC_EFF_DISCHARGE` (1.0).
@@ -41,8 +42,8 @@ ADC ─▶ median-of-3 (spike reject) ─▶ EMA ─▶ pack_v, pack_i, temp
 
 ## OCV correction (`soc_estimator.c`)
 
-1. **Rest detection.** `|I|` is passed through an EMA (`OCV_REST_FILT_ALPHA`,
-   ≈20 s time constant at 1 Hz) so a single noisy current sample cannot reset
+1. **Rest detection.** `|I|` is passed through an EMA (`OCV_REST_FILT_TAU_S`,
+   ≈20 s time constant) so a single noisy current sample cannot reset
    the rest timer. The pack is "resting" when the *filtered* `|I|` is below
    `OCV_REST_CURRENT_A` (default 100 mA) and the raw `|I|` is below twice
    that.
@@ -51,8 +52,8 @@ ADC ─▶ median-of-3 (spike reject) ─▶ EMA ─▶ pack_v, pack_i, temp
 3. **Sensitivity gate.** From the table slope, compute `dSoC/dOCV`. If it
    exceeds `min_sensitivity` (default 12 /V — i.e. the curve is too flat to
    trust here, as in the mid-SoC plateau of LFP), skip the correction.
-4. **Blend.** `soc ← soc + gain·(soc_ocv − soc)` with `OCV_CORRECT_GAIN`
-   (default 0.05) per sample while the conditions hold, and the
+4. **Blend.** `soc ← soc + gain·(soc_ocv − soc)` where `gain` is set by the
+   time constant `OCV_CORRECT_TAU_S` (default 19.5 s) while the conditions hold, and the
    coulomb-counter state is snapped to the new `soc`. Over a multi-minute
    rest this is a slow, noise-averaging pull, not a jump.
 

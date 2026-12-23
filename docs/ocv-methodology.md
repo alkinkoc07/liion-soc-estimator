@@ -60,7 +60,7 @@ error map to several percent of SoC error. Two mitigations are built in:
    (default 12 /V). For this generic curve nothing is that flat, but an LFP
    curve will gate out most of the mid-range — which is the correct
    behaviour.
-2. The correction is a slow blend (`OCV_CORRECT_GAIN = 0.05` per sample over
+2. The correction is a slow blend (`OCV_CORRECT_TAU_S = 19.5` s over
    a multi-minute rest), which averages voltage noise rather than chasing
    it.
 

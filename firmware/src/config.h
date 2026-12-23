@@ -24,24 +24,27 @@
 #define ADC_FULL_SCALE      ((1u << ADC_RESOLUTION_BITS) - 1u)
 
 /* ---------------- Pin map  [[PLACEHOLDER]] ---------------- */
-/* RP2040 ADC channels: GPIO26=ADC0, 27=ADC1, 28=ADC2, 29=ADC3 (VSYS/3 on Pico). */
+/* ADC channels: GPIO26=ADC0, 27=ADC1, 28=ADC2. ADC3 (GPIO29) is not used: on a
+ * standard Pico it is wired to VSYS/3 and is not on the header. */
 #define PIN_PACK_V_ADC  26 /* ADC0: divided full-pack voltage */
 #define PIN_PACK_I_ADC  27 /* ADC1: current-sense amplifier output */
-#define PIN_CELL_V_ADC  28 /* ADC2: one cell tap, selected by the mux below */
-#define PIN_THERM_ADC   29 /* ADC3: NTC thermistor divider */
-#define PIN_CELL_MUX_S0 10 /* per-cell tap mux select bit 0 */
-#define PIN_CELL_MUX_S1 11 /* per-cell tap mux select bit 1 */
+#define PIN_CELL_V_ADC  28 /* ADC2: output of the 8:1 mux below */
+#define PIN_CELL_MUX_S0 10 /* mux select bit 0 */
+#define PIN_CELL_MUX_S1 11 /* mux select bit 1 */
+#define PIN_CELL_MUX_S2 13 /* mux select bit 2 */
+#define MUX_CH_THERM    4u /* inputs 0-3: cell taps 1-4; input 4: NTC divider */
 #define PIN_LOAD_ENABLE 12 /* optional: drives a load/charge contactor (active-high) */
 
 /* Per-cell voltage sensing needs an external analog mux or a dedicated BMS
- * AFE. This firmware assumes four settle-then-sample reads through the mux. */
+ * AFE. This firmware assumes an 8:1 mux, read input by input with a settle delay. */
 #define CELL_MUX_SETTLE_US 200u
 
 /* ---------------- Front-end scaling  [[PLACEHOLDER]] ---------------- */
 /* Full-pack divider: V_pack = V_adc * PACK_V_DIVIDER. 16.8 V / 6.0 = 2.8 V. */
 #define PACK_V_DIVIDER 6.00f
-/* Per-cell divider on the mux output. */
-#define CELL_V_DIVIDER 2.00f
+/* One divider per tap, ahead of the mux. Taps are cumulative (up to 4.2, 8.4,
+ * 12.6 and 16.8 V), and each must stay below the ADC reference. */
+#define CELL_TAP_DIVIDERS {2.00f, 4.00f, 5.00f, 6.00f}
 
 /* Current sense: bidirectional shunt + amplifier with a mid-rail offset.
  * I_pack = (V_adc - I_SENSE_OFFSET_V) / (I_SENSE_GAIN * I_SHUNT_OHM).
@@ -63,8 +66,8 @@
 #define CC_EFF_DISCHARGE    1.00f
 #define OCV_REST_CURRENT_A  0.10f  /* filtered |I| below this counts as "resting" */
 #define OCV_REST_TIME_S     300.0f /* rest this long before OCV is trusted */
-#define OCV_REST_FILT_ALPHA 0.05f  /* EMA on |I| for the rest gate (rejects sense noise) */
-#define OCV_CORRECT_GAIN    0.05f  /* blend fraction toward OCV-SoC per correction */
+#define OCV_REST_FILT_TAU_S 19.5f  /* time constant of the |I| filter for the rest gate */
+#define OCV_CORRECT_TAU_S   19.5f  /* time constant of the pull toward OCV-SoC */
 
 /* Design target — documentation only, NOT measured by the author. */
 #define DESIGN_SOC_ERROR_PCT 2.5f

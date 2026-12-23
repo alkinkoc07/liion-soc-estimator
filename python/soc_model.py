@@ -6,6 +6,7 @@ replayed log produces the same estimate the firmware would.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 from ocv_table import soc_from_ocv, soc_ocv_sensitivity
@@ -13,6 +14,11 @@ from ocv_table import soc_from_ocv, soc_ocv_sensitivity
 
 def _clamp(v: float, lo: float, hi: float) -> float:
     return lo if v < lo else hi if v > hi else v
+
+
+def _lag_fraction(dt_s: float, tau_s: float) -> float:
+    """Fraction of the way a first-order lag moves in one step of dt_s."""
+    return -math.expm1(-dt_s / tau_s) if tau_s > 0.0 else 1.0
 
 
 @dataclass
@@ -59,8 +65,8 @@ class SocEstimator:
     soc0_frac: float = 0.5
     rest_current_a: float = 0.10
     rest_time_s: float = 300.0
-    rest_filt_alpha: float = 0.05
-    correct_gain: float = 0.05
+    rest_filt_tau_s: float = 19.5
+    correct_tau_s: float = 19.5
     min_sensitivity: float = 12.0
     eff_charge: float = 0.99
     eff_discharge: float = 1.0
@@ -109,7 +115,7 @@ class SocEstimator:
             self.i_rest_filt = mag
             self.primed = True
         else:
-            self.i_rest_filt += self.rest_filt_alpha * (mag - self.i_rest_filt)
+            self.i_rest_filt += _lag_fraction(dt_s, self.rest_filt_tau_s) * (mag - self.i_rest_filt)
         if self.i_rest_filt <= self.rest_current_a and mag <= 2.0 * self.rest_current_a:
             self.rested_for_s += dt_s
         else:
@@ -121,7 +127,10 @@ class SocEstimator:
             self.last_ocv_soc = soc_from_ocv(cell_ocv)
             if 0.0 < sens <= self.min_sensitivity:
                 self.soc = _clamp(
-                    self.soc + self.correct_gain * (self.last_ocv_soc - self.soc), 0.0, 1.0
+                    self.soc
+                    + _lag_fraction(dt_s, self.correct_tau_s) * (self.last_ocv_soc - self.soc),
+                    0.0,
+                    1.0,
                 )
                 self.cc.set_soc(self.soc)
                 self.corrections += 1

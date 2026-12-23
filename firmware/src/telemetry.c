@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "tx_ring.h"
+
 #include "hardware/gpio.h"
 #include "hardware/uart.h"
 #include "pico/stdlib.h"
@@ -17,6 +19,7 @@
 
 static char s_cmd[CMD_BUF_MAX];
 static uint32_t s_cmd_len;
+static tx_ring_t s_tx;
 
 void telemetry_init(void) {
     uart_init(UART_DEV, UART_BAUD);
@@ -39,14 +42,16 @@ void telemetry_write(const telem_row_t *row) {
                      (double) row->cell_v[0], (double) row->cell_v[1], (double) row->cell_v[2],
                      (double) row->cell_v[3], (double) row->temp_c, (double) row->soc_est_pct,
                      (unsigned) row->flags);
-    if (n <= 0) {
+    if (n <= 0 || n >= (int) sizeof(line)) {
         return;
     }
-    for (int i = 0; i < n; i++) {
-        if (!uart_is_writable(UART_DEV)) {
-            return; /* drop the row rather than stall the sampler */
-        }
-        uart_putc_raw(UART_DEV, line[i]);
+    (void) tx_ring_push(&s_tx, line, (uint32_t) n);
+}
+
+void telemetry_pump(void) {
+    char c;
+    while (uart_is_writable(UART_DEV) && tx_ring_pop(&s_tx, &c)) {
+        uart_putc_raw(UART_DEV, c);
     }
 }
 

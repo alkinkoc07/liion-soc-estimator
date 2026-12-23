@@ -48,6 +48,8 @@ synthetic `data/` logs). Column details: [`../data/README.md`](../data/README.md
 | `src/ocv.{c,h}` | OCV↔SoC table + interpolation (host-tested, mirrors `python/ocv_table.py`) |
 | `src/soc_estimator.{c,h}` | coulomb + rested-OCV fusion (mirrors `python/soc_model.py`) |
 | `src/faults.{c,h}` | OV/UV/imbalance/temp/sensor-range + latching monitor (host-tested) |
+| `src/cells.h` | cell voltages from cumulative taps (host-tested) |
+| `src/tx_ring.h` | telemetry queue (host-tested) |
 | `src/telemetry.{c,h}` | CSV framing + command parser |
 | `src/main.c` | 100 Hz scheduler, filters, wiring |
 

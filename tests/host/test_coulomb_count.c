@@ -64,6 +64,14 @@ int main(void) {
     }
     CHECK_NEAR(coulomb_soc(&c), 0.5f, 1e-6, "current below deadband is ignored");
 
+    /* 100 Hz steps: a small current on a nearly full pack must still add up.
+     * With a float accumulator this lost all of the charge. */
+    coulomb_init(&c, 2.5f, 0.95f);
+    for (int i = 0; i < 360000; i++) {
+        coulomb_update(&c, -0.04f, 0.01f);
+    }
+    CHECK_NEAR(coulomb_soc(&c), 0.95f - 0.04f / 2.5f, 1e-4, "40 mA for 1 h at 100 Hz");
+
     /* Non-positive dt ignored */
     coulomb_init(&c, 1.0f, 0.5f);
     coulomb_update(&c, 10.0f, 0.0f);
