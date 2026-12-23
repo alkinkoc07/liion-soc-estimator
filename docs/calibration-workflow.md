@@ -30,7 +30,8 @@ The estimator is meaningless if current is wrong.
 1. With the pack resting, compare `adc_pack_voltage_from_counts()` against a
    multimeter on the pack terminals. Trim `PACK_V_DIVIDER`.
 2. For each mux position 0–3, compare `cell_v[c]` against the multimeter on
-   that cell. Trim `CELL_V_DIVIDER` (and check the mux select mapping —
+   that cell. Trim that
+   tap's entry in `CELL_TAP_DIVIDERS`, starting from cell 1 (and check the mux select mapping —
    position `c` must select cell `c`).
 3. Check `ADC_VREF_V` against the actual RP2040 ADC reference; a 1 % ref
    error is a 1 % error on every reading.
@@ -60,9 +61,9 @@ With everything above trimmed:
 | `CC_EFF_CHARGE` | 0.99 | full-charge SoC consistently reads high → lower it |
 | `I_DEADBAND_A` | 0.02 | SoC creeps while the pack sits idle → raise toward the observed noise floor |
 | `OCV_REST_CURRENT_A` | 0.10 | corrections never fire → raise; corrections fire under light load → lower |
-| `OCV_REST_FILT_ALPHA` | 0.05 | rest timer still resets on noise → lower (longer filter) |
+| `OCV_REST_FILT_TAU_S` | 19.5 s | rest timer still resets on noise → raise (longer filter) |
 | `OCV_REST_TIME_S` | 300 | corrections use not-yet-relaxed voltage (jumpy) → raise |
-| `OCV_CORRECT_GAIN` | 0.05 | corrections too slow across a rest → raise; estimate gets noisy → lower |
+| `OCV_CORRECT_TAU_S` | 19.5 s | corrections too slow across a rest → lower; estimate gets noisy → raise |
 
 ## 6. Validate against a reference
 

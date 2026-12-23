@@ -36,11 +36,11 @@ primary integrator and uses OCV, only after a rest, to re-anchor it.
   noisy current sample can't reset the rest timer), a dwell time so the terminal
   voltage has relaxed, and a sensitivity gate that skips the correction where the
   OCV curve is too flat to trust. When all three hold, the estimate is blended
-  toward the table SoC by a small fraction per sample and the coulomb counter is
+  toward the table SoC with a time constant of about 20 s and the coulomb counter is
   snapped to match.
 - **Startup bootstrap** from OCV if the pack is resting at power-on.
-- **100 Hz acquisition** of pack voltage, pack current, four per-cell taps (through
-  an external mux), and NTC temperature, with median-of-3 plus EMA conditioning.
+- **100 Hz acquisition** of pack voltage, pack current, four cell taps and NTC
+  temperature (both through an external 8:1 mux), with median-of-3 plus EMA conditioning.
 - **Fault monitoring**, all latching: per-cell over/under-voltage, pack imbalance,
   over-temperature, charging-while-cold, and a physically-insane-reading check that
   takes priority and suppresses the OV/UV/imbalance it would otherwise cause.
@@ -65,12 +65,12 @@ tests/      Host pytest + compiled-C tests for coulomb count, OCV interp, sensor
 
 | Item | Notes |
 |------|-------|
-| Raspberry Pi Pico / Pico H (RP2040) | uses 4 ADC inputs (GPIO 26-29) |
+| Raspberry Pi Pico / Pico H (RP2040) | uses 3 ADC inputs (GPIO 26-28) |
 | 4S1P Li-ion pack | capacity and chemistry go in `config.h`; the OCV table is generic |
 | Pack voltage divider | scales ~16.8 V below the ADC reference; `PACK_V_DIVIDER` |
 | Bidirectional current sense | shunt + amplifier with a mid-rail offset, into ADC1 |
-| Per-cell sensing | a BMS AFE, or per-tap dividers plus an analog mux on `PIN_CELL_MUX_S0/S1` |
-| NTC thermistor + series resistor | Beta model, into ADC3 |
+| Per-cell sensing | a BMS AFE, or a divider per tap plus an 8:1 analog mux on `PIN_CELL_MUX_S0..S2` |
+| NTC thermistor + series resistor | Beta model, into mux input 4 (ADC3 is not on the Pico header) |
 | 3.3 V USB-serial adapter | telemetry + commands on `uart0` (GPIO 0/1 by default) |
 | Independent pack protection | fuse, OV/UV/OCP, contactor or FETs, a proper charger; out of scope here |
 
@@ -134,7 +134,7 @@ something to do:
 |-----------------|-----------------------|-----------|
 | 1C discharge -> rest | ~1.5 %SoC | ~1.0 |
 | C/2 CC-CV charge -> rest | ~2.0 %SoC | ~1.2 |
-| mixed partial cycle | ~0.4 %SoC | ~0.3 |
+| mixed partial cycle | ~0.4 %SoC | ~0.2 |
 
 Design target: under 2.5 %SoC over cycling. These numbers come from
 `python/replay_log.py` on synthetic data, not a bench, and move if the injected error
@@ -145,7 +145,8 @@ terms or the model change.
 ```bash
 pip install -r tests/requirements.txt
 pytest -q tests/            # coulomb math, OCV interp, sensor bounds, faults, end-to-end replay
-make -C tests/host CC=cc    # the same assertions compiled against firmware/src/*.c
+make -C tests/host CC=cc    # compiled against firmware/src: the checks above, plus
+                            # 100 Hz vs 1 Hz behaviour and the telemetry queue
 ```
 
 ## Limitations
@@ -160,12 +161,16 @@ make -C tests/host CC=cc    # the same assertions compiled against firmware/src/
   complementary-filter-style blend, chosen for transparency.
 - Per-cell reads bypass the EMA used for pack V/I, so noisy taps can chatter the
   imbalance flag.
+- The synthetic logs use the same OCV table as the estimator, so they do not show the
+  error a real cell's curve would add.
+- Cell voltages are differences between cumulative taps, so divider tolerance on the
+  upper taps adds directly to the imbalance reading. Calibrate each tap.
 - The synthetic cell model relaxes to OCV instantly (no diffusion dynamics), so
   simulated rest behaviour is optimistic.
 
 ## Taking this to hardware
 
-1. **Front-end.** Set `PIN_*`, `PACK_V_DIVIDER`, `CELL_V_DIVIDER`, `I_SHUNT_OHM`,
+1. **Front-end.** Set `PIN_*`, `PACK_V_DIVIDER`, `CELL_TAP_DIVIDERS`, `I_SHUNT_OHM`,
    `I_SENSE_GAIN`, `I_SENSE_OFFSET_V`, `ADC_VREF_V`, and the NTC constants in
    [`firmware/src/config.h`](firmware/src/config.h).
 2. **Verify the current sign** (charge positive) and the per-cell mux mapping before

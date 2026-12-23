@@ -3,7 +3,8 @@
  *
  * Raw counts are converted to engineering units using the scaling constants
  * in config.h (all [[PLACEHOLDER]]). Per-cell taps are read one at a time
- * through an external analog mux (PIN_CELL_MUX_S0/S1).
+ * through an external analog mux (PIN_CELL_MUX_S0..S2),
+ * as is the thermistor.
  */
 #ifndef SOC_ADC_SAMPLE_H
 #define SOC_ADC_SAMPLE_H
@@ -23,7 +24,8 @@ typedef struct {
 /* Initialise the ADC, the mux select GPIOs and the round-robin channel set. */
 void adc_sample_init(void);
 
-/* Take one full reading (blocking; ~tens of microseconds plus mux settle). */
+/* Take one full reading. Busy-waits for the mux, about 1 ms in total, so it is
+ * safe to call from a timer callback. */
 void adc_sample_read(adc_reading_t *out);
 
 /* Low-level helpers, exposed for calibration and bring-up. */

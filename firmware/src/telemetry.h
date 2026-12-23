@@ -25,7 +25,12 @@ typedef struct {
 } telem_row_t;
 
 void telemetry_init(void);
+
+/* Queue one row without blocking. Drops the whole row if the queue is full. */
 void telemetry_write(const telem_row_t *row);
+
+/* Move queued bytes into the UART FIFO. Call often from the main loop. */
+void telemetry_pump(void);
 
 /* Poll for one newline-terminated host command; returns bytes copied (0 = none). */
 uint32_t telemetry_poll_command(char *buf, uint32_t buf_len);

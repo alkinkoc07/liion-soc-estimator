@@ -154,8 +154,8 @@ int main(void) {
     soc_est_set_efficiency(&s_est, CC_EFF_CHARGE, CC_EFF_DISCHARGE);
     soc_est_set_deadband(&s_est, I_DEADBAND_A);
     soc_est_set_rest(&s_est, OCV_REST_CURRENT_A, OCV_REST_TIME_S);
-    soc_est_set_rest_filter(&s_est, OCV_REST_FILT_ALPHA);
-    soc_est_set_correct_gain(&s_est, OCV_CORRECT_GAIN);
+    soc_est_set_rest_filter(&s_est, OCV_REST_FILT_TAU_S);
+    soc_est_set_correct_tau(&s_est, OCV_CORRECT_TAU_S);
 
     faults_monitor_init(&s_faults);
 
@@ -171,6 +171,7 @@ int main(void) {
             s_row_pending = false;
             telemetry_write(&row);
         }
+        telemetry_pump();
         tight_loop_contents();
     }
 }

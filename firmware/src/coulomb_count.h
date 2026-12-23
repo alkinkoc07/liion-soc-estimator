@@ -10,7 +10,9 @@
 
 typedef struct {
     float capacity_as;   /* usable capacity, ampere-seconds */
-    float charge_as;     /* accumulated charge, 0 .. capacity_as */
+    double charge_as;    /* accumulated charge, 0 .. capacity_as. A float is too
+                          * coarse here: at 100 Hz a small current adds less than
+                          * half a rounding step per sample. */
     float eff_charge;    /* coulombic efficiency applied when charging (<= 1) */
     float eff_discharge; /* efficiency applied when discharging (usually 1) */
     float deadband_a;    /* |I| below this contributes no charge */

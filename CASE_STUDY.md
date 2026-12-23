@@ -26,11 +26,11 @@ is upfront that it is not a BMS.
 
 ## Approach
 
-**Acquisition.** 100 Hz sampling of pack voltage, pack current, four per-cell taps
-(sequenced through an external analog mux), and an NTC thermistor. Pack V/I/T each go
+**Acquisition.** 100 Hz sampling of pack voltage, pack current, four cell taps and
+an NTC thermistor (sequenced through an external analog mux). Pack V/I/T each go
 through a median-of-3 spike rejector and a first-order EMA.
 
-**Coulomb counting.** Charge is integrated in ampere-seconds and normalised by
+**Coulomb counting.** Charge is integrated in double-precision ampere-seconds and normalised by
 capacity, clamped to [0, 1]. Coulombic efficiency (under 1) is applied on charge
 only; a current deadband stops sensor noise from integrating while the pack sits
 idle. The sign convention is fixed and documented: current positive means charging.
@@ -46,8 +46,8 @@ only to re-anchor it, and only when it is safe to:
 3. A sensitivity gate: from the table slope, `dSoC/dOCV` is computed and the
    correction is skipped where the curve is too flat to trust (the LFP mid-plateau
    case).
-4. When all three hold, the estimate is blended toward the table SoC by a small
-   fraction per sample and the coulomb counter is snapped to match, a slow
+4. When all three hold, the estimate is pulled toward the table SoC with a
+   time constant of about 20 s and the coulomb counter is snapped to match, a slow
    noise-averaging pull over a multi-minute rest rather than a jump.
 
 **Startup.** If the pack is resting at power-on, SoC is seeded from OCV directly.
@@ -125,6 +125,10 @@ transients; and temperature effects on OCV and capacity.
   the end-of-charge rest. Moving to post-calibration-realistic values (2% and
   20 mA) brought it inside 2.5%, and the README now states which assumptions produce
   which number rather than quoting one figure.
+- The logs run at 1 Hz and the firmware at 100 Hz, and two bugs hid in that gap. Filter
+  settings given per sample ran 100 times too fast, and a float charge total was too
+  coarse to register a small current each 10 ms. Settings are now time constants, and
+  the C tests run the estimator at both rates.
 - A synthetic log that relaxes to OCV instantly is too kind. The plots look good
   partly because the model has no diffusion dynamics; the docs call this out as the
   main way simulation flatters the OCV step.
